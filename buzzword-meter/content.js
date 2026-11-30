@@ -1,7 +1,7 @@
 const BUZZWORDS = [
   'thrive', 'impact', 'cross-functional', 'fast-paced', 'leverage', 'end-to-end',
   'ownership', 'passionate', 'ambiguity', 'innovative', 'world-class',
-  'best-in-class', 'self-starter', 'north star', 'seamless', 'synergy'
+  'best-in-class', 'self-starter', 'north star', 'seamless', 'synergy', 'collaborative'
 ];
 
 const PATTERN = new RegExp(BUZZWORDS.join('|'), 'gi');
