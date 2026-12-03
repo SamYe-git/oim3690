@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping Inside ChatGPT</title>
+<meta name="description" content="OIM3690 lightning talk by Sam: Businesses in ChatGPT, and whether we should still trust its recommendations.">
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --muted: #6b6b6b;
+    --line: #e7e7e7;
+    --soft: #f4f4f4;
+    --blue: #2f8cff;
+    --sky1: #3fa6f0;
+    --sky2: #6dbdf5;
+    --sky3: #a7dbfa;
+    --sponsor: #f6b73c;
+    --radius: 22px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #000;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ---------- slide frame ---------- */
+  .deck { position: fixed; inset: 0; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 48px 16px;
+    opacity: 0; visibility: hidden;
+    transform: scale(1.02);
+    transition: opacity .7s var(--ease), transform .9s var(--ease), visibility 0s .7s;
+    overflow: hidden;
+    background: #fff;
+  }
+  .slide.active {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .7s var(--ease), transform .9s var(--ease), visibility 0s;
+  }
+  .sky {
+    background:
+      radial-gradient(1200px 600px at 70% 10%, rgba(255,255,255,.35), transparent 60%),
+      linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 55%, var(--sky3) 100%);
+    color: #fff;
+  }
+
+  /* reveal-on-enter helper */
+  .rise { opacity: 0; transform: translateY(28px); }
+  .slide.active .rise {
+    animation: rise .9s var(--ease) forwards;
+    animation-delay: var(--d, 0s);
+  }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  h1, h2, .q {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    text-align: center;
+  }
+  h1 { font-size: clamp(2.6rem, 7.5vw, 6rem); line-height: 1.02; text-shadow: 0 2px 30px rgba(0, 60, 120, .18); }
+  h2 { font-size: clamp(1.9rem, 4.6vw, 3.6rem); line-height: 1.06; }
+  .eyebrow { font-size: clamp(.85rem, 1.3vw, 1rem); color: var(--muted); margin-bottom: 14px; text-align: center; }
+  .sky .eyebrow { color: rgba(255,255,255,.9); }
+  .lede { font-size: clamp(1.05rem, 1.9vw, 1.45rem); color: var(--muted); text-align: center; max-width: 34ch; margin-top: 18px; line-height: 1.4; }
+  .sky .lede { color: #fff; text-shadow: 0 1px 12px rgba(0,50,110,.3); }
+
+  /* ---------- floating objects ---------- */
+  .float {
+    position: absolute;
+    font-size: clamp(3rem, 8vw, 7rem);
+    filter: drop-shadow(0 18px 24px rgba(0, 50, 110, .25));
+    opacity: 0;
+    user-select: none;
+  }
+  .slide.active .float {
+    animation:
+      pop .9s var(--ease) forwards,
+      bob var(--t, 6s) ease-in-out infinite alternate;
+    animation-delay: var(--d, 0s), calc(var(--d, 0s) + .9s);
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(60px) scale(.6) rotate(var(--r, 0deg)); }
+    to   { opacity: 1; transform: translateY(0) scale(1) rotate(var(--r, 0deg)); }
+  }
+  @keyframes bob {
+    from { opacity: 1; transform: translateY(0) rotate(var(--r, 0deg)); }
+    to   { opacity: 1; transform: translateY(-18px) rotate(calc(var(--r, 0deg) + 6deg)); }
+  }
+  .sparkle { position: absolute; color: #fff; font-size: 1.4rem; opacity: 0; }
+  .slide.active .sparkle { animation: twinkle 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.5); } 50% { opacity: 1; transform: scale(1); } }
+
+  .badge { width: clamp(84px, 11vw, 130px); height: auto; margin-bottom: 26px; filter: drop-shadow(0 14px 22px rgba(0, 70, 160, .35)); }
+  .slide.active .badge { animation: badgeIn 1s var(--ease) .2s both, wobble 5s ease-in-out 1.2s infinite; }
+  @keyframes badgeIn { from { opacity: 0; transform: scale(.3) rotate(-30deg); } to { opacity: 1; transform: none; } }
+  @keyframes wobble { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg) scale(1.04); } }
+  .badge .check { stroke-dasharray: 60; stroke-dashoffset: 60; }
+  .slide.active .badge .check { animation: draw .6s ease-out .9s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  .byline { position: absolute; bottom: 28px; text-shadow: 0 1px 8px rgba(0,50,110,.35); left: 0; right: 0; text-align: center; font-size: .9rem; color: rgba(255,255,255,.9); }
+  .byline a { color: inherit; }
+
+  /* ---------- slide 2: chat demo ---------- */
+  .split {
+    display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(24px, 5vw, 72px);
+    align-items: center; width: min(1180px, 100%);
+  }
+  .split h2, .split .eyebrow, .split .lede { text-align: left; }
+  .steps { list-style: none; margin-top: 28px; display: grid; gap: 14px; }
+  .steps li {
+    display: flex; gap: 14px; align-items: flex-start;
+    font-size: clamp(1rem, 1.6vw, 1.2rem); color: var(--muted); line-height: 1.35;
+    transition: color .4s;
+  }
+  .steps li b { color: var(--ink); font-weight: 600; }
+  .steps .n {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--soft); color: var(--muted);
+    display: grid; place-items: center; font-size: .9rem; font-weight: 600;
+    transition: background .4s, color .4s;
+  }
+  .steps li.on .n { background: var(--ink); color: #fff; }
+  .steps li.on.paid .n { background: var(--sponsor); color: var(--ink); }
+
+  .phone {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 34px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .12), 0 2px 6px rgba(0,0,0,.05);
+    padding: 22px 22px 18px;
+    height: min(560px, 72vh);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .phone-top { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; font-weight: 600; padding: 0 4px 14px; border-bottom: 1px solid var(--line); }
+  .phone-top span { color: var(--muted); font-weight: 400; }
+  .thread { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px 2px; overflow: hidden; }
+  .msg { max-width: 85%; font-size: clamp(.92rem, 1.3vw, 1.02rem); line-height: 1.45; opacity: 0; transform: translateY(10px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .msg.show { opacity: 1; transform: none; }
+  .msg.user { align-self: flex-end; background: var(--soft); padding: 10px 16px; border-radius: 20px; }
+  .msg.bot { align-self: flex-start; }
+
+  .store {
+    position: relative;
+    border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    opacity: 0; transform: translateY(24px) scale(.97);
+    transition: opacity .6s var(--ease), transform .6s var(--ease), box-shadow .3s;
+  }
+  .store.show { opacity: 1; transform: none; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+  .store-banner { height: 64px; background: linear-gradient(90deg, #f3e7d6, #e9d6bd, #f3e7d6); position: relative; font-size: 1.6rem; display: flex; align-items: center; gap: 10px; padding-left: 86px; }
+  .store-logo {
+    position: absolute; left: 16px; top: 38px;
+    width: 54px; height: 54px; border-radius: 14px; background: #fff; border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 1.6rem;
+  }
+  .store-body { padding: 30px 16px 14px; }
+  .store-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .store-name svg { width: 18px; height: 18px; }
+  .store-kind { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .store-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    font: inherit; font-size: .88rem; font-weight: 500;
+    border-radius: 999px; padding: 8px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+  }
+  .btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); transition: transform .15s; }
+  .btn.dark.pressed { transform: scale(.94); }
+  .tag {
+    display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em;
+    background: #fff4dc; color: #8a5a00; border: 1px solid #f6d48b;
+    padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: middle;
+    opacity: 0; transform: scale(.6); transition: opacity .4s, transform .4s var(--ease);
+  }
+  .tag.show { opacity: 1; transform: none; }
+
+  .composer { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 999px; padding: 10px 10px 10px 18px; color: var(--muted); font-size: .95rem; }
+  .composer .send { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: .9rem; }
+
+  .cursor {
+    position: absolute; width: 30px; height: 30px; z-index: 5; pointer-events: none;
+    left: 80%; top: 110%;
+    transition: left 1s var(--ease), top 1s var(--ease), transform .15s;
+    filter: drop-shadow(0 4px 8px rgba(0, 80, 200, .35));
+  }
+  .cursor.click { transform: scale(.82); }
+
+  .caret { display: inline-block; width: 2px; height: 1em; background: var(--ink); vertical-align: -2px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- slide 3: what stores get ---------- */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: min(980px, 100%); margin-top: 40px; }
+  .stat {
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; background: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,.05);
+  }
+  .stat .label { color: var(--muted); font-size: .95rem; }
+  .stat .num { font-size: clamp(2rem, 4.2vw, 3.2rem); font-weight: 600; letter-spacing: -0.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat.big .num { color: var(--blue); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(980px, 100%); margin-top: 16px; }
+  .panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; box-shadow: 0 10px 30px rgba(0,0,0,.05); display: flex; gap: 22px; align-items: center; }
+  .panel h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+  .panel p { color: var(--muted); font-size: .98rem; line-height: 1.4; }
+  .donut { width: 96px; height: 96px; flex: none; transform: rotate(-90deg); }
+  .donut circle { fill: none; stroke-width: 14; }
+  .donut .seg { stroke-dasharray: 0 999; transition: stroke-dasharray 1.4s var(--ease); }
+  .ad-chip {
+    flex: none; width: 96px; height: 96px; border-radius: 22px;
+    background: #fff4dc; border: 1px solid #f6d48b; display: grid; place-items: center; font-size: 2.4rem;
+  }
+  .slide.active .ad-chip { animation: pulse 2.2s ease-in-out 1.6s infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(246,183,60,.5); } 50% { box-shadow: 0 0 0 14px rgba(246,183,60,0); } }
+  .fine { color: var(--muted); font-size: .85rem; margin-top: 18px; text-align: center; }
+
+  /* ---------- slide 4: question ---------- */
+  .q { font-size: clamp(2rem, 5.4vw, 4.4rem); line-height: 1.06; max-width: 18ch; color: #fff; text-shadow: 0 2px 30px rgba(0, 60, 120, .2); }
+  .q-sub {
+    margin-top: 28px; font-size: clamp(1.05rem, 2vw, 1.5rem); color: var(--ink);
+    background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+    padding: 12px 22px; border-radius: 999px; text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 60, 120, .15);
+  }
+
+  /* ---------- nav ---------- */
+  .progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--blue); transition: width .6s var(--ease); z-index: 10; }
+  .hint {
+    position: fixed; right: 18px; bottom: 16px; z-index: 10; display: flex; gap: 8px;
+  }
+  .hint button {
+    width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(255,255,255,.9); color: var(--ink); font-size: 1rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 820px) {
+    body { overflow: auto; }
+    .deck { position: static; }
+    .slide { position: relative; min-height: 100dvh; opacity: 1; visibility: visible; transform: none; }
+    .split, .row2, .stats { grid-template-columns: 1fr; }
+    .split h2, .split .eyebrow, .split .lede { text-align: center; }
+    .phone { height: 520px; }
+    .hint, .progress { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- verified badge, reused -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="bg-badge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb4ff"/>
+      <stop offset="1" stop-color="#1f6fe5"/>
+    </linearGradient>
+    <symbol id="seal" viewBox="0 0 100 100">
+      <polygon fill="url(#bg-badge)" stroke="url(#bg-badge)" stroke-width="10" stroke-linejoin="round"
+        points="50,6 60.1,12.3 72,11.9 77.6,22.4 88.1,28 87.7,39.9 94,50 87.7,60.1 88.1,72 77.6,77.6 72,88.1 60.1,87.7 50,94 39.9,87.7 28,88.1 22.4,77.6 11.9,72 12.3,60.1 6,50 12.3,39.9 11.9,28 22.4,22.4 28,11.9 39.9,12.3"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide sky active" data-title="intro">
+    <span class="float" style="left:8%;top:12%;--d:.15s;--r:-10deg;--t:5.5s">👜</span>
+    <span class="float" style="right:9%;top:9%;--d:.3s;--r:12deg;--t:6.5s">🛒</span>
+    <span class="float" style="left:4%;bottom:16%;--d:.45s;--r:-14deg;--t:7s">🛍️</span>
+    <span class="float" style="right:5%;bottom:22%;--d:.6s;--r:8deg;--t:6s">🏪</span>
+    <span class="float" style="left:20%;bottom:6%;--d:.75s;--r:-4deg;--t:5s">📦</span>
+    <span class="sparkle" style="left:38%;top:20%;--d:.4s">✦</span>
+    <span class="sparkle" style="left:60%;top:30%;--d:1.4s">✦</span>
+    <span class="sparkle" style="left:30%;top:62%;--d:.9s">✦</span>
+
+    <svg class="badge" viewBox="0 0 100 100" aria-hidden="true">
+      <use href="#seal"/>
+      <path class="check" d="M32 51 L45 63 L69 38" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p class="eyebrow rise" style="--d:.3s">OIM3690 · Lightning talk · Tech news</p>
+    <h1 class="rise" style="--d:.45s">Shopping is moving<br>inside ChatGPT</h1>
+    <p class="lede rise" style="--d:.65s">OpenAI's new "Businesses in ChatGPT" lets stores move in, talk to you, and pay to be seen.</p>
+    <p class="byline">Sam · Dec 3, 2026 · Source: <a href="https://openai.com/index/introducing-businesses-chatgpt/" target="_blank" rel="noopener">OpenAI, Nov 10, 2026</a></p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-title="how">
+    <div class="split">
+      <div>
+        <p class="eyebrow rise" style="--d:.1s">How it works</p>
+        <h2 class="rise" style="--d:.2s">You ask. A store answers.</h2>
+        <ol class="steps">
+          <li class="rise" style="--d:.35s" data-step="0"><span class="n">1</span><span><b>You ask ChatGPT</b> for a recommendation.</span></li>
+          <li class="rise" style="--d:.45s" data-step="1"><span class="n">2</span><span><b>A verified store shows up</b> with products and prices it uploaded.</span></li>
+          <li class="rise" style="--d:.55s" data-step="2"><span class="n">3</span><span><b>You chat with the store's own AI</b>, its "Business Agent".</span></li>
+          <li class="rise paid" style="--d:.65s" data-step="3"><span class="n">4</span><span><b>Stores can pay</b> to promote that agent. OpenAI says ads are labeled.</span></li>
+        </ol>
+      </div>
+
+      <div class="phone rise" style="--d:.3s" id="phone">
+        <div class="phone-top">ChatGPT <span>mock-up</span></div>
+        <div class="thread" id="thread">
+          <div class="msg user" id="m-user"><span id="typed"></span><span class="caret" id="caret"></span></div>
+          <div class="msg bot" id="m-bot">A good set of sketching pencils or a travel watercolor kit is a great pick. Here's a shop with both:</div>
+          <div class="store" id="store">
+            <div class="store-banner">✏️ 🎨 🧸</div>
+            <div class="store-logo">🖍️</div>
+            <div class="store-body">
+              <div class="store-name">Maple Lane Art Supply
+                <svg viewBox="0 0 100 100"><use href="#seal"/><path d="M32 51 L45 63 L69 38" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="tag" id="sponsored">Sponsored</span>
+              </div>
+              <div class="store-kind">Art supplies · example store</div>
+              <div class="store-actions">
+                <button class="btn dark" id="chatbtn" type="button" tabindex="-1">Chat with store</button>
+                <button class="btn" type="button" tabindex="-1">Visit website</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="composer">Ask anything <span class="send">↑</span></div>
+        <svg class="cursor" id="cursor" viewBox="0 0 24 24"><path d="M3 2 L21 10.5 L12.5 12.5 L9.5 21 Z" fill="#2f8cff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-title="numbers">
+    <p class="eyebrow rise" style="--d:.1s">Why it matters</p>
+    <h2 class="rise" style="--d:.2s">Every recommendation is now<br>a storefront.</h2>
+    <div class="stats">
+      <div class="stat big rise" style="--d:.35s"><div class="label">People using ChatGPT weekly</div><div class="num" data-to="1.2" data-dec="1" data-suffix="B">0</div></div>
+      <div class="stat rise" style="--d:.45s"><div class="label">Stores see: mentions</div><div class="num" data-to="15356">0</div></div>
+      <div class="stat rise" style="--d:.55s"><div class="label">Stores see: website clicks</div><div class="num" data-to="5432">0</div></div>
+    </div>
+    <div class="row2">
+      <div class="panel rise" style="--d:.65s">
+        <svg class="donut" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="46" stroke="#eef2f6"/>
+          <circle class="seg" cx="60" cy="60" r="46" stroke="#2f8cff" data-len="0.45"/>
+          <circle class="seg" cx="60" cy="60" r="46" stroke="#1f5fbf" data-len="0.35" data-off="0.45"/>
+        </svg>
+        <div><h3>Stores learn what you ask about</h3><p>"Gifts for kids", "affordable activities". OpenAI says stores only get totals, never your chats.</p></div>
+      </div>
+      <div class="panel rise" style="--d:.75s">
+        <div class="ad-chip">💸</div>
+        <div><h3>Stores can pay to show up</h3><p>A sponsored agent can be the destination of a ChatGPT ad. OpenAI says it's labeled and kept separate.</p></div>
+      </div>
+    </div>
+    <p class="fine rise" style="--d:.9s">Store numbers are the example figures from OpenAI's demo video. "OpenAI says" = the company's own claim.</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide sky" data-title="question">
+    <span class="float" style="left:7%;top:14%;--d:.1s;--r:-8deg;--t:6s">🛒</span>
+    <span class="float" style="right:8%;top:12%;--d:.25s;--r:10deg;--t:5.5s">💸</span>
+    <span class="float" style="left:10%;bottom:12%;--d:.4s;--r:6deg;--t:7s">🤖</span>
+    <span class="float" style="right:10%;bottom:14%;--d:.55s;--r:-12deg;--t:6.5s">🛍️</span>
+    <span class="sparkle" style="left:30%;top:18%;--d:.2s">✦</span>
+    <span class="sparkle" style="left:68%;top:70%;--d:1.1s">✦</span>
+
+    <p class="eyebrow rise" style="--d:.15s">Let's discuss</p>
+    <p class="q rise" style="--d:.3s">When stores can pay to be promoted, will you still trust ChatGPT's recommendations?</p>
+    <p class="q-sub rise" style="--d:.7s">Is a labeled ad in a chat any different from a labeled ad on Google?</p>
+  </section>
+
+</main>
+
+<div class="progress" id="progress"></div>
+<div class="hint">
+  <button id="prev" type="button" aria-label="Previous slide">←</button>
+  <button id="next" type="button" aria-label="Next slide">→</button>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const progress = document.getElementById("progress");
+  const small = () => window.matchMedia("(max-width: 820px)").matches;
+  let current = 0;
+  let timers = [];
+
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function show(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    clearTimers();
+    slides.forEach((s, n) => {
+      s.classList.remove("active");
+      if (n === current) {
+        void s.offsetWidth; // restart CSS animations
+        s.classList.add("active");
+      }
+    });
+    progress.style.width = ((current + 1) / slides.length * 100) + "%";
+    const name = slides[current].dataset.title;
+    if (name === "how") playChat();
+    if (name === "numbers") playNumbers();
+  }
+
+  /* ----- slide 2: typed question, answer, store card, cursor click ----- */
+  const question = "Gift ideas for a friend who loves to draw?";
+  function playChat() {
+    const typed = document.getElementById("typed");
+    const caret = document.getElementById("caret");
+    const user = document.getElementById("m-user");
+    const bot = document.getElementById("m-bot");
+    const store = document.getElementById("store");
+    const tag = document.getElementById("sponsored");
+    const btn = document.getElementById("chatbtn");
+    const cursor = document.getElementById("cursor");
+    const phone = document.getElementById("phone");
+    const steps = [...document.querySelectorAll(".steps li")];
+
+    // reset
+    typed.textContent = ""; caret.style.display = "";
+    [user, bot, store, tag].forEach(el => el.classList.remove("show"));
+    steps.forEach(li => li.classList.remove("on"));
+    cursor.style.left = "80%"; cursor.style.top = "110%";
+
+    const step = n => steps[n] && steps[n].classList.add("on");
+
+    later(() => { user.classList.add("show"); step(0); }, 900);
+    [...question].forEach((ch, k) => later(() => { typed.textContent += ch; }, 1000 + k * 45));
+    const done = 1000 + question.length * 45;
+    later(() => { caret.style.display = "none"; bot.classList.add("show"); }, done + 500);
+    later(() => { store.classList.add("show"); step(1); }, done + 1400);
+
+    // move cursor onto the "Chat with store" button and click
+    later(() => {
+      const p = phone.getBoundingClientRect();
+      const b = btn.getBoundingClientRect();
+      cursor.style.left = (b.left - p.left + b.width * 0.6) + "px";
+      cursor.style.top = (b.top - p.top + b.height * 0.4) + "px";
+    }, done + 2300);
+    later(() => { cursor.classList.add("click"); btn.classList.add("pressed"); step(2); }, done + 3400);
+    later(() => { cursor.classList.remove("click"); btn.classList.remove("pressed"); }, done + 3600);
+    later(() => { tag.classList.add("show"); step(3); }, done + 4400);
+  }
+
+  /* ----- slide 3: count-up numbers and donut ----- */
+  function playNumbers() {
+    document.querySelectorAll("[data-to]").forEach(el => {
+      const to = parseFloat(el.dataset.to);
+      const dec = parseInt(el.dataset.dec || "0", 10);
+      const suffix = el.dataset.suffix || "";
+      const start = performance.now() + 500;
+      const dur = 1600;
+      el.textContent = (0).toFixed(dec) + suffix;
+      function tick(now) {
+        if (!slides[current].contains(el)) return;
+        const t = Math.min(1, Math.max(0, (now - start) / dur));
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = (to * eased).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suffix;
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+    const C = 2 * Math.PI * 46;
+    document.querySelectorAll(".donut .seg").forEach(c => {
+      c.style.strokeDasharray = `0 ${C}`;
+      c.style.strokeDashoffset = -(parseFloat(c.dataset.off || 0) * C);
+      later(() => { c.style.strokeDasharray = `${parseFloat(c.dataset.len) * C} ${C}`; }, 900);
+    });
+  }
+
+  document.addEventListener("keydown", e => {
+    if (small()) return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(current + 1); }
+    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+    if (e.key === "r") show(current); // replay this slide's animation
+  });
+  document.getElementById("next").addEventListener("click", () => show(current + 1));
+  document.getElementById("prev").addEventListener("click", () => show(current - 1));
+
+  // on phones, slides stack and scroll; play each one as it comes into view
+  if (small()) {
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) {
+        en.target.classList.add("active");
+        const name = en.target.dataset.title;
+        current = slides.indexOf(en.target);
+        if (name === "how") playChat();
+        if (name === "numbers") playNumbers();
+        io.unobserve(en.target);
+      }
+    }), { threshold: 0.4 });
+    slides.forEach(s => { s.classList.remove("active"); io.observe(s); });
+  } else {
+    show(0);
+  }
+</script>
+</body>
+</html>
