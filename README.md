@@ -23,6 +23,10 @@ This is the repo for all my classwork.
 
 [View my Mini Project 4 browser extension](https://github.com/SamYe-git/amazon-budget-meter): on Amazon product pages it shows how much of my weekly shopping budget is left and what this item would leave me with. Live page: https://samye-git.github.io/amazon-budget-meter/
 
+## Final Project
+
+[Final Project: Road Tripping Master](https://github.com/SamYe-git/road-tripping-master): plan a multi-day road trip with friends, with an AI copilot that splits the drive into days. Live: https://road-tripping-master.vercel.app .
+
 ## Class exercises
 
 - [Ask AI chat (live on Vercel)](https://oim3690.vercel.app/ai-chat.html): `ai-chat.html` sends my question to my own function in `api/ask.js`, which calls the model with the course key.
